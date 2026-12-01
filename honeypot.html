@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honeypot statistics</title>
+<style>
+:root{
+  --ink:#272a44; --mute:#6a6f91; --line:#e3e6f6; --soft:#f4f5ff; --card:rgba(255,255,255,.9);
+  --violet:#7c5cff; --blue:#2f7dff; --orange:#f08a24; --green:#1fa971; --red:#e5484d; --yellow:#e6b800; --pink:#ec5fa5;
+  --shadow:0 12px 34px rgba(88,80,170,.12);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:16px/1.65 "Nunito","Quicksand",ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;min-height:100vh;
+  background:radial-gradient(900px 500px at 6% -6%,#e5dfff 0,transparent 60%),radial-gradient(800px 520px at 100% 0,#ffe1f0 0,transparent 55%),radial-gradient(900px 600px at 50% 112%,#d6f4ff 0,transparent 60%),#f7f7ff;background-attachment:fixed}
+header,main{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding-top:26px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-size:14px;border-radius:99px;padding:6px 14px;background:#fff;box-shadow:0 2px 8px rgba(88,80,170,.10);transition:.18s}
+.back:hover{color:var(--violet);transform:translateX(-2px)}
+h1{margin:14px 0 6px;font-size:clamp(26px,4.5vw,38px);line-height:1.15;letter-spacing:-.3px;background:linear-gradient(90deg,var(--violet),var(--blue) 60%,#14b8c4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 6px;color:var(--mute);font-size:17px;max-width:760px}
+h3{margin:0 0 6px;font-size:19px}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border-radius:99px;padding:5px;box-shadow:0 4px 16px rgba(88,80,170,.10);margin:16px 0 4px}
+.tabs button{border:0;background:transparent;color:var(--mute);padding:9px 18px;border-radius:99px;cursor:pointer;font:inherit;font-weight:700;transition:.2s}
+.tabs button:hover{color:var(--violet)}
+.tabs button.on{background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;box-shadow:0 6px 16px rgba(124,92,255,.35)}
+main{padding-bottom:70px}
+section.tab{display:none}
+section.tab.on{display:block;animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid rgba(124,92,255,.10);border-radius:24px;padding:22px 26px;margin:18px 0;box-shadow:var(--shadow)}
+.card.hero{background:linear-gradient(135deg,rgba(124,92,255,.10),rgba(47,125,255,.08));}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mini{background:var(--soft);border-radius:18px;padding:16px 18px;transition:.2s}
+.mini:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(88,80,170,.12);background:#fff}
+.mini h4{margin:0 0 4px;font-size:16.5px}
+.mini p{margin:4px 0}
+.row{display:flex;gap:18px;flex-wrap:wrap}
+.row>*{flex:1 1 320px;min-width:0}
+.say{color:#3d4160;margin:2px 0 12px}
+.tip{background:#fff8e6;border-radius:14px;padding:10px 14px;margin-top:12px;color:#6b4e0c;font-size:15px}
+.note{color:var(--mute);font-size:14.5px}
+.m{color:var(--mute);font-size:13px}
+label{color:var(--mute);font-size:13px;font-weight:700;display:block;margin-bottom:4px}
+input,select{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;transition:.15s}
+input:focus,select:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+input[type=range]{padding:0;width:100%;accent-color:var(--violet);border:0}
+input[type=text]{width:100%}
+.btn{background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:99px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;transition:.18s}
+.btn:hover{border-color:var(--violet);color:var(--violet);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(124,92,255,.32)}
+.btn.primary:hover{color:#fff;box-shadow:0 9px 22px rgba(124,92,255,.42)}
+.ctrls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:10px 0}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.pub{font-size:clamp(17px,3vw,23px);font-weight:800;background:linear-gradient(135deg,#dcfbe9,#e0f2ff);color:#0e6b45;border-radius:18px;padding:14px 20px;margin:12px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.chip{background:var(--soft);border-radius:99px;padding:3px 10px}
+.chip.last{background:#dcfbe9;color:#0e6b45;font-weight:700}
+.chip.rep{background:#ede9ff;color:#5b3fd6}
+canvas{width:100%;max-width:560px;height:auto;background:#fbfbff;border-radius:18px;display:block;border:1px solid var(--line)}
+.legend span{display:inline-block;margin:0 14px 4px 0;font-size:13.5px;color:var(--mute)}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#log{max-height:520px;overflow:auto;background:#fbfbff;border:1px solid var(--line);border-radius:18px;padding:8px}
+#log .r{padding:8px 12px;border-radius:12px;cursor:pointer;color:var(--mute);font-size:14px;transition:.15s}
+#log .r:hover{background:var(--soft)}
+#log .r.cur{background:#ede9ff;color:var(--ink)}
+#log .r p{margin:3px 0}
+#log .r .m{display:none}
+#log.math .r.cur .m{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.cap{background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0;min-height:66px;font-size:15px}
+.hexout{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;background:var(--soft);border-radius:14px;padding:10px 14px;margin:6px 0}
+.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{background:var(--soft);color:var(--mute);font-weight:800}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:2px 10px;margin:0 4px 4px 0}
+.t-der{background:#efe9ff;color:#6a3fd8}.t-pk{background:#e0edff;color:#1f63d6}.t-hash{background:#ffeedb;color:#b45f0a}.t-chk{background:#dcf7e9;color:#13774f}.t-enc{background:#fff4c9;color:#8a6a00}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--soft);border-radius:18px;padding:14px 16px}
+.tile b{display:block;font-size:28px;line-height:1.2;background:linear-gradient(90deg,var(--violet),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tile small{color:var(--mute)}
+.meter{display:grid;grid-template-columns:150px 1fr 48px;gap:12px;align-items:center;margin:8px 0;font-size:14px}
+.track{position:relative;height:12px;background:var(--soft);border-radius:99px}
+.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--blue))}
+.track u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);opacity:.4}
+.mv{font-weight:800;text-align:right}
+svg.plot text,svg.bars text,#timeline text{fill:var(--mute);font-family:inherit}
+.pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:12px 0}
+.node{background:#fff;border-radius:18px;padding:12px 12px;min-width:118px;flex:1 1 118px;text-align:center;box-shadow:0 4px 14px rgba(88,80,170,.10);transition:.2s}
+.node:hover{transform:translateY(-4px)}
+.node .e{font-size:26px;display:block}
+.node b{display:block;font-size:14.5px}
+.node small{color:var(--mute);font-size:12.5px}
+.arrow{align-self:center;color:var(--violet);text-align:center;font-size:12px;font-weight:700;min-width:84px}
+.hl{display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.hl .e{font-size:22px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+textarea{width:100%;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:13.5px ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+details summary{cursor:pointer;color:var(--violet)}
+.legend{margin:6px 0 4px}
+</style>
+<style>
+.seg{display:inline-flex;background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--mute);padding:7px 14px;border-radius:99px;cursor:pointer;font:inherit;font-weight:700}
+.seg button.on{background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff}
+.vgroups{display:flex;flex-wrap:wrap;gap:14px 26px;margin:16px 0 8px}
+.vgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vlab{font-weight:800;color:var(--ink);margin-right:4px}
+.vbtn{border:1.5px solid var(--line);background:#fff;color:var(--mute);padding:8px 14px;border-radius:99px;cursor:pointer;font:inherit;font-weight:700;transition:.18s}
+.vbtn:hover{border-color:var(--violet);color:var(--violet)}
+.vbtn.on{background:linear-gradient(135deg,var(--violet),var(--blue));color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(124,92,255,.32)}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0}
+.chk{display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer}
+.chk input{width:auto;accent-color:var(--violet)}
+.chartwrap{position:relative;width:100%;margin-top:6px}
+.chartwrap canvas{display:block;border-radius:14px;max-width:none;width:100%;border:1px solid var(--line)}
+.busy{position:absolute;inset:0;background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--violet);border-radius:14px}
+.readout{position:absolute;top:10px;right:24px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:3px 10px;font-size:12.5px;color:var(--mute);display:none;pointer-events:none;white-space:pre}
+.sw{display:inline-block;width:22px;height:3px;margin-right:6px;vertical-align:3px}
+.dia{display:inline-block;width:9px;height:9px;transform:rotate(45deg);margin-right:7px}
+.mini-t{border-collapse:collapse;font-size:14px}.mini-t th,.mini-t td{padding:3px 10px;text-align:left;border-bottom:1px solid var(--line)}
+</style>
+<style>.eq{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;margin:6px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-x:auto}pre.code{background:#272a44;color:#e9ebff;border-radius:14px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.55;margin:6px 0 0}</style>
+<style>.cg{background:#e4f7ee}.cy{background:#fff6d9}.cr{background:#fde8e8}code{background:var(--soft);padding:1px 5px;border-radius:6px}</style>
+<style>
+.tabs{max-width:100%}
+.chartwrap canvas{max-width:none}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:800}
+.pA{background:#ede9ff;color:#5b3fd6}.pB{background:#ffefdc;color:#a85a08}
+.feed{background:#272a44;color:#e9ebff;border-radius:14px;padding:10px 14px;height:230px;overflow:auto;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--violet),var(--blue))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--soft);border-radius:16px;padding:10px 14px}.kpi b{display:block;font-size:22px}.kpi span{color:var(--mute);font-size:12.5px}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px}table.t th,table.t td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line)}table.t th{background:var(--soft)}
+.verdict{border-radius:14px;padding:10px 14px;margin:8px 0;font-weight:700}.ok{background:#e4f7ee;color:#0e6b45}.no{background:#fde8e8;color:#9b2c2c}
+.safe{background:#e4f7ee;border-radius:14px;padding:10px 14px;color:#0e6b45;font-size:15px;margin:10px 0}
+.warn{background:#fff3e0;border-radius:14px;padding:10px 14px;color:#8a4b00;font-size:15px;margin:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="index.html">← Home</a>
+  <h1>Statistical Modelling of Cyberattacks Using Honeypots</h1>
+  <p class="sub">Poisson processes, attack frequency and survival analysis: a live decoy pipeline fed by <b>simulated</b> attacks, and the statistical study built on it.</p>
+</header>
+<div style="max-width:1080px;margin:0 auto;padding:0 20px"><div class="tabs" id="tabs">
+  <button data-t="t1" class="on">🍯 1 · Honeypot lab</button>
+  <button data-t="t2">🗂️ 2 · Data &amp; design</button>
+  <button data-t="t3">🔢 3 · Counts</button>
+  <button data-t="t4">⏳ 4 · Survival</button>
+  <button data-t="t5">🧪 5 · Mixture &amp; hazard</button>
+  <button data-t="t6">🧭 6 · Limits</button>
+</div></div>
+<main>
+<div class="card hero">
+  <h3>Can statistical models describe the frequency of attacks recorded by honeypots and estimate the time until a first attack attempt?</h3>
+  <p class="say">A <b>honeypot</b> is a decoy system designed to observe suspicious activity. Here it is a low-interaction fake login page: every attempt becomes one record in a log, and the log becomes a dataset. The study models <b>how many</b> attempts arrive (Poisson distribution) and <b>how long</b> until the first one (survival analysis, Kaplan–Meier). <b>All attacks on this site are simulated</b>; the experiment uses synthetic data, not measurements from a live honeypot.</p>
+  <div class="say" style="margin-top:8px"><b>Main finding.</b> Two environments with the <i>same</i> mean arrival rate (0.25 per hour) can behave very differently: with a common rate the counts are Poisson (dispersion index 0.98); with sensors of different exposure they are overdispersed (1.76) and the survival curve is no longer exponential. A single average is not enough.</div>
+</div>
+
+<!-- ================= TAB 1 ================= -->
+<section id="t1" class="tab on">
+<div class="card"><h3>🧩 From network activity to statistical data</h3>
+<p class="say">Three stages: <b>observe</b> incoming interactions, <b>record</b> relevant events, <b>transform</b> the log into a dataset. A raw record is not yet a statistical conclusion: it becomes an observation after a consistent event definition is applied. In this study an <i>attack attempt</i> is one recorded event satisfying a predefined suspicious-activity rule (here: a login attempt on the decoy). It is <b>not</b> a successful intrusion.</p>
+<div class="grid">
+<div class="mini"><h4>1 · Decoy</h4><p>A fake "router admin" login. It never authenticates anyone and never executes anything it receives.</p></div>
+<div class="mini"><h4>2 · Logger</h4><p>One JSON line per attempt: timestamp, sensor id, pseudonymised source, user class, <i>password length only</i>.</p></div>
+<div class="mini"><h4>3 · Dataset</h4><p>Per sensor: number of attempts, time to the first attempt, and an indicator (event / censored).</p></div></div>
+<div class="safe">🔒 <b>Nothing here is exposed.</b> The decoy on this page runs entirely inside your browser; the attacks are generated by the simulator below. The optional real honeypot (<code>honeypot.py</code>, see the README) listens on <code>127.0.0.1</code> only.</div></div>
+
+<div class="card"><h3>🪤 Try the decoy yourself</h3>
+<p class="say">Type anything and press the button. Nothing is sent anywhere: the page only shows the log record the honeypot <i>would</i> write. Notice that the password text is never stored, only its length.</p>
+<div class="ctrls"><div><label>username</label><input id="hpUser" type="text" value="admin" style="width:170px"></div><div><label>password</label><input id="hpPass" type="password" value="hunter2" style="width:170px"></div><button class="btn primary" id="hpGo">Sign in</button></div>
+<div id="hpReply" class="note"></div><pre class="feed" id="hpRec" style="height:auto;min-height:60px;white-space:pre-wrap;word-break:break-all">log record will appear here</pre></div>
+
+<div class="card"><h3>🤖 Simulated attacks</h3>
+<p class="say">Two scenarios with <b>200 virtual sensors</b> each, observed for <b>6 simulated hours</b>. <span class="pill pA">A: homogeneous</span> every sensor has rate 0.25 per hour. <span class="pill pB">B: heterogeneous</span> each sensor has rate 0.05 or 0.45 (probability ½ each). Both have the same theoretical mean rate, 0.25 per hour. Each event is delivered to the decoy and written to the log. (A fresh run is random, so its numbers will differ slightly from the thesis dataset in the next tabs.)</p>
+<div class="ctrls"><div><label>sensors per scenario</label><input id="simN" type="text" value="200" style="width:90px"></div><div><label>seed</label><input id="simSeed" type="text" value="2026" style="width:90px"></div><div><label>speed</label><select id="simSpeed"><option value="0.6">6 h in 10 s</option><option value="1.5" selected>6 h in 4 s</option><option value="6">6 h in 1 s</option></select></div>
+<button class="btn primary" id="simGo">▶ Start</button><button class="btn" id="simReset">Reset</button></div>
+<div class="bar"><i id="simBar"></i></div>
+<div class="kpis"><div class="kpi"><b id="kClock">0.00 h</b><span>simulated time</span></div><div class="kpi"><b id="kA">0</b><span>attempts, scenario A</span></div><div class="kpi"><b id="kB">0</b><span>attempts, scenario B</span></div><div class="kpi"><b id="kSens">0</b><span>sensors with ≥ 1 attempt</span></div></div>
+<pre class="feed" id="feed">press Start: the log lines appear here</pre>
+<div class="ctrls"><button class="btn" id="useRun" disabled>Use this run in the analysis tabs →</button><button class="btn" id="dlRun" disabled>⬇ Download the log (.jsonl)</button><span class="note" id="runNote"></span></div></div>
+
+<div class="card"><h3>💻 The real honeypot (optional, local only)</h3>
+<p class="say">The zip contains <code>honeypot-local/</code>: a tiny Python honeypot (standard library only) that <b>refuses to start on any non-loopback address</b>, stores no passwords and no raw IPs, caps its log size and answers every request with the same static page. <code>simulate_attacks.py</code> sends synthetic attempts to it; the resulting <code>.jsonl</code> log can be uploaded in tab 2 and analysed with exactly the same code. Read <code>README.md</code> before running it.</p>
+<pre class="code">python3 honeypot.py                      # terminal 1: decoy on 127.0.0.1:8080
+python3 simulate_attacks.py --thesis     # terminal 2: replays the thesis dataset (synthetic)</pre></div>
+</section>
+
+<!-- ================= TAB 2 ================= -->
+<section id="t2" class="tab">
+<div class="card"><h3>🗂️ Which dataset to analyse?</h3>
+<p class="say">The default is the <b>thesis dataset</b>: its counts reproduce the values reported in the thesis (Table 3 and Figure 4); the event times are drawn uniformly within the 6 hours, given the counts. You can also analyse your latest browser run, or upload a log written by the local honeypot.</p>
+<div class="ctrls"><div class="seg" id="srcSeg"><button data-s="thesis" class="on">Thesis dataset</button><button data-s="run">Browser run</button><button data-s="file">Upload .jsonl</button></div><input type="file" id="fileIn" accept=".jsonl,.json,.txt" style="display:none"><span class="note" id="srcNote"></span></div>
+<div id="dsSummary"></div></div>
+<div class="card"><h3>📐 Defining the observations</h3>
+<table class="t"><tr><th>Variable</th><th>Statistical type</th><th>Purpose</th></tr>
+<tr><td>Event timestamp</td><td>Continuous time (finite precision)</td><td>Order events and calculate waiting times</td></tr>
+<tr><td>Attempts per interval</td><td>Discrete count</td><td>Estimate frequency and variability</td></tr>
+<tr><td>Time to first attempt</td><td>Continuous duration</td><td>Estimate survival probabilities</td></tr>
+<tr><td>Event indicator</td><td>Binary (event / censored)</td><td>Distinguish observed events from incomplete follow-up</td></tr>
+<tr><td>Sensor or service identifier</td><td>Categorical</td><td>Compare observation environments</td></tr></table>
+<p class="note">Table 1 of the thesis. The study uses counts, first-event times and event indicators.</p>
+<h3 style="margin-top:16px">Simulation design</h3>
+<table class="t"><tr><th>Scenario</th><th>Rate per hour</th><th>Interpretation</th></tr>
+<tr><td>A: homogeneous</td><td>0.25 for every sensor</td><td>Comparable sensors with a common constant rate</td></tr>
+<tr><td>B: heterogeneous</td><td>0.05 or 0.45, each with probability ½</td><td>Some sensors are rarely targeted; others are more exposed</td></tr></table>
+<p class="note">Table 2. Both scenarios have the same theoretical mean rate of 0.25 per hour (expected count 1.5 per 6-hour deployment). Parameters are illustrative.</p>
+<p class="say"><b>Exposure and sampling.</b> Two sensors can record different numbers of events simply because one is observed for longer, so counts must be related to observation time. An offline sensor is not a sensor that received no attacks. A honeypot does not sample the whole Internet: the population studied is the activity observable by the chosen sensors.</p></div>
+</section>
+
+<!-- ================= TAB 3 ================= -->
+<section id="t3" class="tab">
+<div class="card"><h3>🔢 The Poisson distribution for counts</h3>
+<p class="say">Let X be the number of attempts in an interval of fixed length. A natural model is <b>P(X = k) = e<sup>−μ</sup> μ<sup>k</sup> / k!</b>, k = 0, 1, 2, … with μ = λΔ (rate × length). Its expected value and variance are both μ: <b>E[X] = Var(X) = μ</b>. The sample mean estimates the typical count; the sample variance measures how much counts fluctuate around it.</p>
+<div class="ctrls"><div><label>mean count μ₁ <b id="m1v">1</b></label><input type="range" id="m1" min="0.2" max="8" step="0.1" value="1"></div><div><label>mean count μ₂ <b id="m2v">3</b></label><input type="range" id="m2" min="0.2" max="8" step="0.1" value="3"></div></div>
+<div class="chartwrap"><canvas id="cPois"></canvas></div><p class="note">Figure 1. Theoretical Poisson distributions with two mean counts. They are probability models, not measured cyberattack frequencies.</p>
+<p class="say"><b>From a distribution to a process.</b> A homogeneous Poisson process assumes a constant arrival rate, independent counts in disjoint intervals and individually occurring events. For a honeypot this may be reasonable in a stable period, but automated campaigns, repeated connections and changes in visibility can violate it: the Poisson process is a <b>baseline model to evaluate</b>, not an established law of cyberattacks.</p></div>
+
+<div class="card"><h3>📊 Results: counts and dispersion</h3>
+<p class="say">The <b>dispersion index</b> D = s² / x̄ measures the variance relative to the mean. Values close to 1 are compatible with a Poisson model; values above 1 suggest overdispersion. It is descriptive, not a formal test.</p>
+<div id="cntTable"></div>
+<div class="row"><div><div class="chartwrap"><canvas id="cCntA"></canvas></div></div><div><div class="chartwrap"><canvas id="cCntB"></canvas></div></div></div>
+<p class="note">Figure 4. Relative frequencies in the observations against Poisson probabilities fitted separately to each sample (categories 0, 1, 2, 3+).</p>
+<h3 style="margin-top:14px">χ² goodness-of-fit test</h3>
+<p class="say">H₀: the independent counts follow a single Poisson distribution. The Poisson mean is estimated by the sample mean and counts are grouped into four categories, so with one fitted parameter the reference distribution has <b>2 degrees of freedom</b>. Statistic: <b>χ² = Σ (Oᵢ − Eᵢ)² / Eᵢ</b>; for 2 df the p-value is simply e<sup>−χ²/2</sup>.</p>
+<div id="chiBox"></div>
+<p class="say">This does not <i>prove</i> that the first process is Poisson; it means this sample does not provide sufficient evidence against the fitted count distribution. The second sample provides evidence against a common-rate model. The test evaluates the distribution of counts, not every assumption of a Poisson process: temporal independence must be examined separately.</p>
+<div class="tip">💡 <b>Why they differ although the mean rate is the same.</b> In B the count is a <i>mixture</i> of Poisson distributions: given the sensor rate Λ the count is Poisson with mean 6Λ, and the law of total variance gives <b>Var(X) = E[6Λ] + Var(6Λ)</b>. The second term is positive when exposures differ, so the variance exceeds the mean: <i>overdispersion</i>. Theory: A has variance 1.5 (D = 1); B has 1.5 + 1.44 = 2.94 (D ≈ 1.96).</div></div>
+</section>
+
+<!-- ================= TAB 4 ================= -->
+<section id="t4" class="tab">
+<div class="card"><h3>⏳ Survival analysis and waiting times</h3>
+<p class="say">Let T be the waiting time from the moment a honeypot becomes observable until its first recorded attempt. The survival function is <b>S(t) = P(T &gt; t) = 1 − F(t)</b>: the probability of still having no recorded attempt at time t. “Survival” here does not mean the system resisted a successful attack. Under a homogeneous Poisson process the waiting time is exponential: <b>S(t) = P(N(t) = 0) = e<sup>−λt</sup></b>, with density λe<sup>−λt</sup> and mean 1/λ. The exponential is <i>memoryless</i>.</p>
+<div class="ctrls"><div><label>rate 1 <b id="r1v">0.10</b></label><input type="range" id="r1" min="0.02" max="1" step="0.01" value="0.1"></div><div><label>rate 2 <b id="r2v">0.25</b></label><input type="range" id="r2" min="0.02" max="1" step="0.01" value="0.25"></div><div><label>rate 3 <b id="r3v">0.50</b></label><input type="range" id="r3" min="0.02" max="1" step="0.01" value="0.5"></div></div>
+<div class="chartwrap"><canvas id="cExp"></canvas></div><p class="note">Figure 2. Theoretical survival curves for three arrival rates: larger rates imply a faster decline in the probability of remaining without a recorded attempt.</p></div>
+
+<div class="card"><h3>✂️ Censoring and Kaplan–Meier</h3>
+<p class="say">If monitoring ends before the first attempt, the true waiting time is unknown but is greater than the observed follow-up: this is <b>right censoring</b>. For each deployment the observed time is Y = min(T, C) and the indicator δ is 1 if the first attempt was observed, 0 otherwise. Censored deployments carry information and must not be deleted or treated as attacked at the end of monitoring.</p>
+<div class="chartwrap"><canvas id="cCens"></canvas></div><p class="note">Figure 3. Observation histories of the first five sensors of scenario A: circles are observed first attempts, vertical marks are sensors that stopped being observed without an attempt.</p>
+<p class="say">The <b>Kaplan–Meier estimator</b> needs no assumption on the distribution: at each observed event time t<sub>j</sub>, with n<sub>j</sub> deployments still at risk and d<sub>j</sub> first events, <b>Ŝ(t) = Π<sub>t_j ≤ t</sub> (1 − d<sub>j</sub>/n<sub>j</sub>)</b>. The curve falls at events and stays unchanged at censoring times (which only shrink the risk set). With administrative censoring, the maximum-likelihood estimate of a constant rate is <b>λ̂ = Σδᵢ / ΣYᵢ</b> (observed first events divided by total time at risk): censored sensors still contribute their event-free time.</p></div>
+
+<div class="card"><h3>📈 Results: Kaplan–Meier against the fitted exponential</h3>
+<div class="row"><div><div class="chartwrap"><canvas id="cKMA"></canvas></div></div><div><div class="chartwrap"><canvas id="cKMB"></canvas></div></div></div>
+<p class="note">Figure 5. Kaplan–Meier estimates (solid) and separately fitted exponential curves (dashed). The + marks administrative censoring at the end of monitoring.</p>
+<div id="kmTable"></div>
+<p class="say">The homogeneous scenario is broadly consistent with a constant-rate survival model. In the heterogeneous scenario the observed curve first declines more rapidly than its fitted exponential and later flattens. These are sample estimates, not actual Internet probabilities.</p></div>
+</section>
+
+<!-- ================= TAB 5 ================= -->
+<section id="t5" class="tab">
+<div class="card"><h3>🧪 Why a mixture changes the hazard</h3>
+<p class="say">The <b>hazard</b> is the instantaneous event rate conditional on remaining event-free. For a single exponential it is constant, λ. In scenario B the theoretical survival curve is a mixture: <b>S<sub>B</sub>(t) = ½ e<sup>−0.05t</sup> + ½ e<sup>−0.45t</sup></b>. Highly exposed sensors tend to have their first attempt earlier, so the sensors still event-free at later times increasingly belong to the low-rate group. The hazard of the pooled population therefore <b>decreases</b> even though each individual sensor has a constant rate. This is why a single exponential can be misleading.</p>
+<div class="ctrls"><div><label>low rate <b id="lowv">0.05</b></label><input type="range" id="lowR" min="0.01" max="0.4" step="0.01" value="0.05"></div><div><label>high rate <b id="highv">0.45</b></label><input type="range" id="highR" min="0.05" max="1" step="0.01" value="0.45"></div><div><label>share of low-rate sensors <b id="pv">0.50</b></label><input type="range" id="pLow" min="0.05" max="0.95" step="0.05" value="0.5"></div><button class="btn" id="mixReset">Thesis values</button></div>
+<div class="row"><div><div class="chartwrap"><canvas id="cMixS"></canvas></div></div><div><div class="chartwrap"><canvas id="cMixH"></canvas></div></div></div>
+<div id="mixInfo" class="say"></div></div>
+<div class="card"><h3>🔗 Counts and survival are complementary</h3><p class="say">Overdispersion reveals hidden variability in <i>frequency</i>, while the survival curve reveals how that variability influences the <i>timing</i> of first attempts. Neither result alone identifies the physical cause of heterogeneity in real logs. The count model estimates the expected volume of attempts (monitoring workload, alert thresholds); the survival model estimates the probability of at least one attempt within a time horizon (how early monitoring should be active after deployment).</p></div>
+</section>
+
+<!-- ================= TAB 6 ================= -->
+<section id="t6" class="tab">
+<div class="card"><h3>🧭 Implications and model limitations</h3>
+<div class="grid">
+<div class="mini"><h4>Decisions under uncertainty</h4><p>A high count does not establish that a compromise occurred, and a quiet honeypot is not necessarily secure. Combine statistical indicators with service configuration, event classification and other evidence. An arrival model is a monitoring aid, not a measure of exploitability.</p></div>
+<div class="mini"><h4>Averages can mislead</h4><p>A small number of heavily targeted systems can dominate a pooled average. A service that receives an early first attempt does not necessarily receive the most attempts over a longer period.</p></div>
+<div class="mini"><h4>Where Poisson can fail</h4><p>Zhan, Xu and Xu (2013) found that honeypot-recorded attack processes in their case study departed from a Poisson process and showed dependence over long time scales; Chen et al. (2015) examined structured patterns in the timing and sources of attacks. These findings motivate testing rather than assuming independent arrivals.</p></div>
+<div class="mini"><h4>Richer models</h4><p>A non-homogeneous Poisson process lets the rate change over the day; a mixed Poisson or negative binomial model accounts for overdispersion; temporal dependence or bursts may need a different model. A simple diagnostic: plot counts in chronological order and inspect autocorrelation.</p></div></div></div>
+<div class="card"><h3>⚠️ Limitations</h3><p class="say">The experiment is synthetic and uses independent deployments, complete observation for event counts and a fixed end of follow-up. It demonstrates statistical mechanisms under controlled assumptions, not the empirical validity of a model for the Internet. A real study should document logging outages, observation windows, repeated events and differences between sensors, report uncertainty with confidence intervals, and consider shared attack sources (dependence across sensors) and selection bias from stopping monitoring because of an attack. No live deployment is presented.</p>
+<h3 style="margin-top:12px">References</h3>
+<p class="note">[1] NIST Computer Security Resource Center Glossary: <i>Honeypot</i>.<br>[2] Zhan, Z., Xu, M., &amp; Xu, S. (2013). Characterizing honeypot-captured cyber attacks: Statistical framework and case study. <i>IEEE Transactions on Information Forensics and Security</i>, 8(11), 1775–1789.<br>[3] Chen, Y.-Z., Huang, Z.-G., Xu, S., &amp; Lai, Y.-C. (2015). Spatiotemporal patterns and predictability of cyberattacks. <i>PLOS ONE</i>, 10(5), e0124472.<br>[4] Kaplan, E. L., &amp; Meier, P. (1958). Nonparametric estimation from incomplete observations. <i>Journal of the American Statistical Association</i>, 53(282), 457–481.<br>[5] NIST/SEMATECH <i>e-Handbook of Statistical Methods</i>, Chapter 8: Assessing Product Reliability.<br>[6] Provos, N. (2004). A Virtual Honeypot Framework. <i>13th USENIX Security Symposium</i>.</p></div>
+</section>
+</main>
+<script>
+const THESIS={"A":{"counts":[1,1,7,0,2,1,1,3,0,2,3,2,2,0,2,1,1,1,0,3,0,0,1,0,4,3,1,1,1,4,2,2,1,3,1,1,2,1,3,0,2,1,1,1,1,3,1,2,0,2,2,1,1,2,1,1,1,1,0,2,3,2,2,1,1,1,1,1,2,3,4,2,3,0,2,4,3,1,0,3,1,1,2,0,3,2,3,4,3,0,1,1,2,2,7,0,2,4,0,5,0,1,1,3,3,1,0,3,0,3,2,3,1,3,4,0,1,2,3,3,1,1,1,1,2,3,2,2,3,1,2,1,1,0,2,2,2,1,2,3,1,1,2,1,1,2,1,2,2,1,1,1,2,3,1,1,2,3,3,0,3,1,1,2,1,2,5,2,4,2,3,3,1,3,0,1,0,1,1,1,0,0,2,3,1,0,3,1,0,3,6,1,1,0,1,2,2,4,0,3],"times":[[5.797],[0.06],[2.244,2.28,2.405,2.651,4.723,5.13,5.371],[],[2.552,4.354],[4.451],[2.419],[0.682,4.672,5.363],[],[2.522,3.059],[0.586,3.759,4.692],[1.794,2.976],[3.876,5.365],[],[4.626,4.648],[2.075],[3.103],[1.973],[],[0.455,1.534,3.789],[],[],[1.392],[],[1.002,3.799,3.913,4.435],[2.278,5.365,5.967],[1.793],[1.471],[5.472],[0.038,3.13,5.488,5.687],[1.468,1.741],[2.132,3.15],[3.169],[1.369,4.703,4.766],[3.285],[4.233],[2.179,5.545],[4.818],[2.72,3.026,4.581],[],[4.716,4.882],[1.532],[2.061],[2.568],[3.066],[0.907,1.893,5.022],[2.07],[3.643,3.676],[],[3.232,5.828],[1.279,2.349],[2.784],[3.768],[0.215,3.518],[5.872],[4.475],[4.603],[5.023],[],[1.358,4.696],[0.904,0.997,5.284],[1.111,5.178],[0.196,2.832],[3.639],[4.715],[3.227],[1.196],[2.811],[1.282,4.825],[0.329,0.338,5.879],[2.731,4.148,4.327,4.509],[0.056,1.873],[1.191,4.798,5.333],[],[0.117,2.372],[1.143,4.373,5.115,5.709],[0.554,1.88,2.614],[1.896],[],[1.542,1.788,3.702],[3.858],[0.288],[4.788,5.117],[],[0.874,1.525,5.085],[3.153,3.62],[0.248,3.324,5.651],[0.95,1.29,1.862,3.566],[3.846,5.347,5.695],[],[0.922],[5.873],[3.111,4.059],[0.55,2.061],[2.205,2.336,2.726,3.214,5.188,5.588,5.985],[],[1.201,3.039],[0.08,0.696,3.792,5.38],[],[1.659,2.115,5.168,5.614,5.646],[],[1.824],[5.329],[3.085,4.473,4.832],[0.85,3.015,4.483],[5.34],[],[2.042,3.799,4.194],[],[1.933,3.639,4.997],[2.91,2.945],[0.384,2.994,3.691],[0.397],[0.456,3.759,5.013],[0.601,1.426,1.504,2.55],[],[0.09],[1.059,1.137],[2.426,4.077,5.005],[3.266,3.677,5.074],[4.743],[4.29],[4.092],[3.439],[2.332,4.704],[0.08,0.259,2.834],[2.627,2.752],[0.443,5.475],[0.56,0.921,2.645],[0.124],[4.786,5.337],[4.11],[3.074],[],[2.092,5.52],[0.775,4.018],[4.443,4.464],[5.469],[1.816,4.041],[0.863,1.229,5.163],[4.195],[0.629],[5.323,5.911],[2.515],[5.377],[1.842,2.459],[4.84],[0.511,1.255],[2.813,4.817],[5.736],[4.839],[1.569],[2.142,2.703],[2.884,5.32,5.401],[3.97],[3.229],[4.264,5.818],[1.888,4.967,5.431],[2.102,3.96,5.164],[],[0.061,1.596,3.268],[5.195],[4.151],[1.103,5.466],[1.845],[3.785,4.752],[0.497,0.814,3.697,4.559,5.456],[1.546,3.578],[2.241,3.781,4.704,4.932],[4.281,5.789],[3.419,3.497,5.04],[2.368,5.692,5.874],[0.591],[2.088,3.865,5.339],[],[2.104],[],[3.503],[3.179],[5.337],[],[],[2.216,3.746],[1.751,4.454,4.851],[4.879],[],[1.582,3.303,3.821],[1.818],[],[0.919,2.146,3.049],[1.152,3.948,4.374,5.495,5.63,5.687],[5.063],[3.097],[],[5.552],[1.649,5.464],[3.113,5.734],[3.316,3.478,4.075,4.935],[],[0.936,3.392,5.903]]},"B":{"counts":[5,0,0,1,0,4,3,2,3,1,3,2,0,3,0,0,0,0,2,1,2,2,0,0,1,1,1,0,0,0,1,0,0,0,0,0,0,1,0,0,3,1,0,0,0,0,0,0,0,1,3,3,1,0,0,0,1,0,0,5,0,1,0,1,2,1,1,0,2,4,2,0,2,0,1,6,2,5,5,0,1,0,4,5,3,0,2,4,0,0,0,0,1,1,0,1,0,0,3,0,3,0,0,2,0,1,2,0,4,0,1,2,4,2,0,1,0,2,0,0,0,3,1,2,1,1,1,4,5,3,0,3,2,3,0,1,2,0,1,0,5,4,0,3,6,0,0,1,0,3,1,2,0,1,1,0,2,3,1,2,0,3,1,0,1,3,1,1,0,3,2,2,0,2,7,3,2,1,1,0,4,4,4,2,1,6,1,2,4,4,1,1,0,0,1,4,0,3,2,2],"times":[[1.639,2.274,3.225,4.129,5.562],[],[],[1.914],[],[4.381,4.504,4.719,5.449],[2.486,4.471,5.892],[2.143,2.231],[1.159,4.272,4.289],[2.366],[0.54,1.086,1.342],[0.207,5.796],[],[0.057,1.241,3.109],[],[],[],[],[3.505,4.265],[2.399],[3.251,5.32],[5.335,5.36],[],[],[5.039],[4.614],[4.782],[],[],[],[3.089],[],[],[],[],[],[],[0.219],[],[],[4.008,4.422,5.001],[4.189],[],[],[],[],[],[],[],[2.061],[1.652,4.066,5.523],[1.474,3.383,4.346],[2.328],[],[],[],[2.233],[],[],[3.476,4.624,5.05,5.307,5.609],[],[3.556],[],[0.49],[4.138,4.808],[5.58],[5.59],[],[2.159,3.957],[0.169,0.205,0.228,2.314],[0.232,2.542],[],[1.729,1.839],[],[5.137],[0.114,0.835,1.272,2.84,3.834,4.6],[1.493,5.993],[0.595,4.142,4.504,4.594,4.669],[1.078,1.497,1.542,5.284,5.524],[],[0.58],[],[0.739,3.83,4.507,4.74],[1.048,2.017,2.105,4.949,5.366],[1.417,2.606,3.599],[],[0.864,1.274],[0.791,1.858,2.41,2.937],[],[],[],[],[1.44],[3.723],[],[0.107],[],[],[3.439,3.766,5.146],[],[0.849,1.852,4.416],[],[],[0.061,5.338],[],[4.193],[0.691,0.936],[],[0.687,1.946,4.112,5.884],[],[5.065],[1.299,4.461],[0.087,0.942,4.678,4.723],[2.89,3.735],[],[2.989],[],[0.517,5.099],[],[],[],[0.766,1.7,2.237],[0.217],[0.912,5.485],[5.259],[2.91],[0.792],[0.728,2.014,4.147,4.695],[1.849,2.04,3.998,4.391,4.789],[1.362,1.754,4.679],[],[0.715,1.332,4.398],[2.626,4.784],[0.185,1.628,2.663],[],[1.506],[0.845,4.769],[],[0.763],[],[0.357,0.988,1.306,4.761,5.154],[2.201,2.414,3.123,5.754],[],[1.966,3.436,4.247],[1.06,2.036,4.385,4.411,5.108,5.331],[],[],[5.592],[],[1.018,3.86,4.157],[4.709],[2.329,5.673],[],[4.717],[0.163],[],[3.895,4.151],[1.294,3.351,4.938],[1.426],[0.095,5.79],[],[1.973,2.924,4.378],[0.176],[],[1.961],[0.818,1.855,5.51],[4.326],[2.984],[],[2.222,3.817,4.708],[2.93,5.41],[2.447,4.846],[],[3.606,5.286],[0.076,0.644,2.241,2.897,5.018,5.053,5.33],[3.568,4.501,4.591],[4.034,4.06],[4.303],[0.319],[],[0.553,2.37,4.258,5.942],[3.742,4.306,4.558,4.938],[2.235,3.694,4.116,4.902],[0.516,1.384],[5.656],[0.772,2.087,3.436,3.469,4.53,5.472],[1.486],[1.166,4.984],[4.746,4.936,5.364,5.478],[2.957,3.335,3.688,3.941],[5.641],[5.813],[],[],[1.763],[1.957,2.843,4.563,4.924],[],[1.252,4.183,5.93],[0.611,0.902],[3.365,3.873]]}};
+'use strict';
+const $=id=>document.getElementById(id);
+const C={A:'#7c5cff',B:'#f08a24',blue:'#2f7dff',green:'#1fa971',red:'#e5484d',mute:'#6a6f91',line:'#e3e6f6'};
+/* ---------- tabs ---------- */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  renderAll();});
+/* ---------- random numbers: seeded PRNG + Poisson sampler ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function poissonDraw(rnd,lam){const L=Math.exp(-lam);let k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1}
+/* ---------- statistics ---------- */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const svar=a=>{const m=mean(a);return a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)};
+function fact(k){let f=1;for(let i=2;i<=k;i++)f*=i;return f}
+const pois=(k,mu)=>Math.exp(-mu)*mu**k/fact(k);
+function cats(counts){ // observed / expected for categories 0,1,2,3+ with Poisson mean = sample mean
+  const n=counts.length,m=mean(counts),O=[0,0,0,0];counts.forEach(c=>O[Math.min(c,3)]++);
+  const p=[pois(0,m),pois(1,m),pois(2,m)];p.push(1-p[0]-p[1]-p[2]);const E=p.map(x=>x*n);
+  const chi=O.reduce((s,o,i)=>s+(o-E[i])**2/E[i],0);
+  return{O,E,p,chi,pval:Math.exp(-chi/2),m,n}; // df = 4-1-1 = 2 -> p = exp(-chi2/2)
+}
+function obsFrom(g){ // observed time Y and event indicator d per sensor
+  return g.sensors.map(s=>s.times.length?{y:Math.min(...s.times),d:1}:{y:s.window,d:0});}
+function km(obs){ // Kaplan-Meier: returns step points [{t,S}] and censor marks
+  const ts=[...new Set(obs.filter(o=>o.d).map(o=>o.y))].sort((a,b)=>a-b);let S=1;const pts=[{t:0,S:1}];
+  for(const t of ts){const n=obs.filter(o=>o.y>=t).length,d=obs.filter(o=>o.d&&o.y===t).length;S*=1-d/n;pts.push({t,S});}
+  return pts;}
+const lamHat=obs=>obs.reduce((s,o)=>s+o.d,0)/obs.reduce((s,o)=>s+o.y,0);
+const Sat=(pts,t)=>{let s=1;for(const p of pts){if(p.t<=t)s=p.S;else break}return s};
+/* ---------- datasets ---------- */
+function groupFromCounts(name,counts,times,win){return{name,sensors:counts.map((c,i)=>({id:name.toLowerCase()+String(i).padStart(3,'0'),times:times[i],window:win}))}}
+const DS={thesis:{label:'Thesis dataset',groups:[groupFromCounts('A',THESIS.A.counts,THESIS.A.times,6),groupFromCounts('B',THESIS.B.counts,THESIS.B.times,6)]},run:null,file:null};
+let SRC='thesis';
+function datasetFromLog(recs,label){
+  const S=new Map();const get=id=>{if(!S.has(id))S.set(id,{id,times:[],window:6,t0:null});return S.get(id)};
+  const real=recs.filter(r=>!('sim_t' in r)&&r.ts).map(r=>Date.parse(r.ts)).filter(x=>!isNaN(x));const base=real.length?Math.min(...real):0;
+  for(const r of recs){if(!r||!r.sensor_id)continue;const s=get(String(r.sensor_id));
+    if(r.event==='sensor_online'){s.window=+r.window_h||6;if(!('sim_t' in r)&&r.ts)s.t0=Date.parse(r.ts)}
+    else if(r.event==='login_attempt'){let t;if('sim_t' in r)t=+r.sim_t;else{const t0=s.t0??base;t=(Date.parse(r.ts)-t0)/3.6e6}
+      if(isFinite(t)&&t>=0)s.times.push(t)}}
+  const sens=[...S.values()];sens.forEach(s=>{s.times.sort((a,b)=>a-b);const bad=s.times.filter(t=>t>s.window);if(bad.length){s.window=Math.max(s.window,Math.ceil(Math.max(...s.times)))}});
+  if(!sens.length)throw new Error('no usable records');
+  const isAB=s=>/^[ab]\d+$/i.test(s.id),matched=sens.filter(isAB),split=matched.length>=sens.length/2;
+  const groups=split?['a','b'].map(p=>({name:p.toUpperCase(),sensors:matched.filter(s=>s.id[0].toLowerCase()===p)})).filter(g=>g.sensors.length):[{name:'Log',sensors:sens}];
+  if(split&&matched.length<sens.length)label+=' ('+(sens.length-matched.length)+' sensors with other ids ignored)';
+  return{label,groups};}
+const cur=()=>DS[SRC]||DS.thesis;
+const colOf=n=>n==='B'?C.B:C.A;
+/* ---------- canvas helpers ---------- */
+function setup(cv,W,H){const d=window.devicePixelRatio||1;cv.width=W*d;cv.height=H*d;cv.style.aspectRatio=W+'/'+H;const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.font='12px system-ui,sans-serif';return c}
+function axes(c,W,H,o){const m={l:o.ml||50,r:14,t:30,b:40};const X=x=>m.l+(x-o.x0)/(o.x1-o.x0)*(W-m.l-m.r),Y=y=>H-m.b-(y-o.y0)/(o.y1-o.y0)*(H-m.t-m.b);
+  c.strokeStyle=C.line;c.fillStyle=C.mute;c.lineWidth=1;c.textAlign='right';
+  for(let i=0;i<=4;i++){const y=o.y0+(o.y1-o.y0)*i/4;c.beginPath();c.moveTo(m.l,Y(y));c.lineTo(W-m.r,Y(y));c.stroke();if(!o.noY)c.fillText((+y.toFixed(3)).toString(),m.l-6,Y(y)+4)}
+  c.textAlign='center';const xs=o.xt||[0,1,2,3,4,5,6];xs.forEach(x=>c.fillText(String(x),X(x),H-m.b+16));
+  c.fillStyle='#272a44';c.font='bold 13px system-ui,sans-serif';c.textAlign='left';c.fillText(o.title||'',m.l,16);c.font='12px system-ui,sans-serif';c.fillStyle=C.mute;c.textAlign='center';
+  c.fillText(o.xlabel||'',(m.l+W-m.r)/2,H-6);c.save();c.translate(12,(H-m.b+m.t)/2);c.rotate(-Math.PI/2);c.fillText(o.ylabel||'',0,0);c.restore();return{X,Y,m}}
+function legend(c,items,x,y){c.textAlign='left';items.forEach((it,i)=>{c.strokeStyle=it.col;c.fillStyle=it.col;c.lineWidth=2.5;c.setLineDash(it.dash||[]);c.beginPath();c.moveTo(x,y+i*16);c.lineTo(x+22,y+i*16);c.stroke();c.setLineDash([]);c.fillStyle='#272a44';c.fillText(it.t,x+28,y+i*16+4)})}
+function bars(cv,labels,series,o){const W=o.W||640,H=300,c=setup(cv,W,H);const ymax=o.ymax||Math.max(...series.flatMap(s=>s.v))*1.15;
+  const{X,Y,m}=axes(c,W,H,{x0:0,x1:labels.length,y0:0,y1:ymax,xt:[],title:o.title,xlabel:o.xlabel,ylabel:o.ylabel});
+  const bw=(W-m.l-m.r)/labels.length;labels.forEach((l,i)=>{c.fillStyle=C.mute;c.textAlign='center';c.fillText(l,m.l+bw*(i+.5),H-m.b+16)});
+  series.forEach((s,j)=>{const w=bw*.8/series.length;s.v.forEach((v,i)=>{c.fillStyle=s.col;c.fillRect(m.l+bw*i+bw*.1+j*w,Y(v),w-1,Y(0)-Y(v))})});
+  legend(c,series.map(s=>({t:s.t,col:s.col})),W-m.r-(o.W?125:140),m.t+6)}
+function lines(cv,o){const W=o.W||640,H=300,c=setup(cv,W,H);const{X,Y,m}=axes(c,W,H,o);
+  o.series.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=s.w||2.2;c.setLineDash(s.dash||[]);c.beginPath();
+    s.pts.forEach((p,i)=>{const x=X(p.x),y=Y(p.y);if(i===0)c.moveTo(x,y);else{if(s.step)c.lineTo(x,Y(s.pts[i-1].y));c.lineTo(x,y)}});
+    if(s.step&&s.endX!=null){c.lineTo(X(s.endX),Y(s.pts[s.pts.length-1].y))}c.stroke();c.setLineDash([]);
+    if(s.cross){c.fillStyle=s.col;c.font='bold 16px system-ui';c.textAlign='center';c.fillText('+',X(s.cross.x),Y(s.cross.y)+5);c.font='12px system-ui'}});
+  legend(c,o.series.filter(s=>s.t).map(s=>({t:s.t,col:s.col,dash:s.dash})),W-m.r-(o.W?160:190),m.t+8);return{X,Y,m,c}}
+/* ---------- honeypot (in-browser replica of honeypot.py) ---------- */
+const SALT=Math.random().toString(36).slice(2);
+function pseud(ip){let h=2166136261;for(const ch of SALT+ip){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')}
+const ucls=u=>{u=(u||'').toLowerCase();return['admin','root','user','test','guest'].includes(u)?u:(u?'other':'empty')};
+class Honeypot{constructor(){this.log=[]}
+  online(sensor,win,simT){const r={ts:new Date().toISOString(),sensor_id:sensor,event:'sensor_online',synthetic:true,sim_t:0,window_h:win};this.log.push(r);return r}
+  attempt(sensor,user,passLen,src,simT){const r={ts:new Date().toISOString(),sensor_id:sensor,event:'login_attempt',source:pseud(src),username_class:ucls(user),password_length:Math.min(passLen,64),synthetic:simT!=null};if(simT!=null)r.sim_t=+simT.toFixed(4);this.log.push(r);return r}}
+const hpDemo=new Honeypot();
+$('hpGo').onclick=()=>{const r=hpDemo.attempt('sensor-0',$('hpUser').value,$('hpPass').value.length,'you',null);
+  $('hpReply').textContent='Invalid credentials. (The decoy never authenticates anyone.)';$('hpRec').textContent=JSON.stringify(r,null,1)};
+/* ---------- simulator ---------- */
+let sim=null;
+function buildPlan(n,seed){const rnd=mulberry32(seed);const plan=[];const rates={A:[],B:[]};
+  for(const sc of ['A','B'])for(let i=0;i<n;i++){const lam=sc==='A'?0.25:(rnd()<.5?0.05:0.45);rates[sc].push(lam);
+    const k=poissonDraw(rnd,lam*6);const id=sc.toLowerCase()+String(i).padStart(3,'0');for(let j=0;j<k;j++)plan.push({id,sc,t:rnd()*6});}
+  plan.sort((a,b)=>a.t-b.t);return{plan,rates};}
+function simStart(){if(sim&&sim.raf)cancelAnimationFrame(sim.raf);
+  const n=Math.max(10,Math.min(400,parseInt($('simN').value)||200)),seed=parseInt($('simSeed').value)||2026,speed=+$('simSpeed').value;
+  const hp=new Honeypot(),{plan}=buildPlan(n,seed);
+  for(const sc of ['A','B'])for(let i=0;i<n;i++)hp.online(sc.toLowerCase()+String(i).padStart(3,'0'),6,0);
+  sim={hp,plan,i:0,clock:0,speed,n,t0:performance.now(),seen:new Set(),cA:0,cB:0,raf:0};$('feed').textContent='';$('useRun').disabled=true;$('dlRun').disabled=true;$('runNote').textContent='';
+  const lines_=[];const tick=now=>{if(!sim)return;sim.clock=Math.min(6,(now-sim.t0)/1000*sim.speed);
+    while(sim.i<sim.plan.length&&sim.plan[sim.i].t<=sim.clock){const e=sim.plan[sim.i++];const users=['admin','root','user','test','guest','x9'];
+      const r=hp.attempt(e.id,users[Math.floor(Math.random()*6)],4+Math.floor(Math.random()*9),'sim-'+e.id,e.t);sim.seen.add(e.id);e.sc==='A'?sim.cA++:sim.cB++;
+      lines_.push('['+e.sc+'] t='+e.t.toFixed(2).padStart(5)+' h  '+e.id+'  '+r.username_class.padEnd(6)+' pw_len='+String(r.password_length).padStart(2)+'  src='+r.source);if(lines_.length>60)lines_.shift()}
+    $('feed').textContent=lines_.join('\n');$('feed').scrollTop=1e9;$('simBar').style.width=(sim.clock/6*100)+'%';$('kClock').textContent=sim.clock.toFixed(2)+' h';$('kA').textContent=sim.cA;$('kB').textContent=sim.cB;$('kSens').textContent=sim.seen.size;
+    if(sim.clock<6)sim.raf=requestAnimationFrame(tick);else{DS.run=datasetFromLog(hp.log,'Browser run (seed '+seed+')');$('useRun').disabled=false;$('dlRun').disabled=false;
+      $('runNote').textContent='Done: '+hp.log.filter(r=>r.event==='login_attempt').length+' attempts logged. The analysis rebuilds the dataset from this log.';}};
+  sim.raf=requestAnimationFrame(tick);}
+$('simGo').onclick=simStart;$('simReset').onclick=()=>{if(sim&&sim.raf)cancelAnimationFrame(sim.raf);sim=null;$('feed').textContent='press Start: the log lines appear here';['kA','kB','kSens'].forEach(k=>$(k).textContent='0');$('kClock').textContent='0.00 h';$('simBar').style.width='0';$('useRun').disabled=true;$('dlRun').disabled=true};
+$('useRun').onclick=()=>{SRC='run';syncSrc();document.querySelector('[data-t=t3]').click()};
+$('dlRun').onclick=()=>{if(!sim)return;const blob=new Blob([sim.hp.log.map(r=>JSON.stringify(r)).join('\n')+'\n'],{type:'application/x-ndjson'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='browser_run.jsonl';a.click()};
+/* ---------- data source tab ---------- */
+function syncSrc(){document.querySelectorAll('#srcSeg button').forEach(b=>b.classList.toggle('on',b.dataset.s===SRC));renderAll()}
+document.querySelectorAll('#srcSeg button').forEach(b=>b.onclick=()=>{const s=b.dataset.s;
+  if(s==='run'&&!DS.run){$('srcNote').textContent='No browser run yet: start one in tab 1.';return}
+  if(s==='file'){if(!DS.file){$('fileIn').click();return}}
+  SRC=s;$('srcNote').textContent='';syncSrc()});
+$('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{
+  const recs=rd.result.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(_){return null}}).filter(Boolean);
+  DS.file=datasetFromLog(recs,'Uploaded log: '+f.name);SRC='file';$('srcNote').textContent='';syncSrc()}catch(err){$('srcNote').textContent='Could not read this log: '+err.message}};rd.readAsText(f)};
+function summary(){const d=cur();$('dsSummary').innerHTML='<div class="kpis">'+d.groups.map(g=>{const n=g.sensors.length,ev=g.sensors.reduce((s,x)=>s+x.times.length,0);
+  return '<div class="kpi"><b>'+g.name+': '+n+' sensors</b><span>'+ev+' attempts, window '+g.sensors[0].window+' h</span></div>'}).join('')+'<div class="kpi"><b>'+d.label+'</b><span>current dataset</span></div></div>'}
+/* ---------- tab 3: counts ---------- */
+function renderCounts(){const d=cur();
+  const rows=d.groups.map(g=>{const c=g.sensors.map(s=>s.times.length);return{g,c,m:mean(c),v:svar(c)}});
+  $('cntTable').innerHTML='<table class="t"><tr><th>Statistic</th>'+rows.map(r=>'<th><span class="pill p'+(r.g.name==='B'?'B':'A')+'">'+r.g.name+'</span></th>').join('')+'</tr>'
+   +'<tr><td>Sample mean</td>'+rows.map(r=>'<td>'+r.m.toFixed(2)+'</td>').join('')+'</tr><tr><td>Sample variance</td>'+rows.map(r=>'<td>'+r.v.toFixed(2)+'</td>').join('')+'</tr><tr><td>Dispersion index D = s²/x̄</td>'+rows.map(r=>'<td><b>'+(r.v/r.m).toFixed(2)+'</b></td>').join('')+'</tr></table><p class="note">Table 3. Results from one simulated experiment; the theoretical mean is 1.5 for both scenarios.</p>';
+  const cvs=['cCntA','cCntB'];let chi='';
+  cvs.forEach((id,i)=>{const cv=$(id);cv.parentElement.parentElement.style.display=rows[i]?'':'none';if(!rows[i])return;const k=cats(rows[i].c);
+    bars(cv,['0','1','2','3+'],[{t:'Observed',col:colOf(rows[i].g.name),v:k.O.map(o=>o/k.n)},{t:'Fitted Poisson',col:'#8a8fb3',v:k.p}],{W:440,title:rows[i].g.name==='B'?'Heterogeneous':rows[i].g.name==='A'?'Homogeneous':rows[i].g.name,xlabel:'Attempts in six hours',ylabel:'Relative frequency',ymax:.5});
+    const ok=Math.min(...k.E)>=5,rej=k.pval<.05;
+    chi+='<div class="verdict '+(rej?'no':'ok')+'"><span class="pill p'+(rows[i].g.name==='B'?'B':'A')+'">'+rows[i].g.name+'</span> observed '+k.O.join(', ')+' · expected '+k.E.map(e=>e.toFixed(1)).join(', ')+' · χ² = '+k.chi.toFixed(2)+' (2 df) · p '+(k.pval<.001?'< 0.001':'= '+k.pval.toFixed(2))+' → '+(rej?'H₀ rejected: evidence against a single Poisson distribution':'H₀ not rejected at 5%')+(ok?'':' (some expected counts below 5: interpret with care)')+'</div>'});
+  $('chiBox').innerHTML=chi;}
+function renderPois(){const m1=+$('m1').value,m2=+$('m2').value;$('m1v').textContent=m1.toFixed(1);$('m2v').textContent=m2.toFixed(1);
+  const ks=[...Array(11).keys()];bars($('cPois'),ks.map(String),[{t:'Mean count '+m1.toFixed(1),col:C.A,v:ks.map(k=>pois(k,m1))},{t:'Mean count '+m2.toFixed(1),col:C.B,v:ks.map(k=>pois(k,m2))}],{title:'Poisson probabilities',xlabel:'Recorded attempts in one interval',ylabel:'Probability',ymax:.45})}
+/* ---------- tab 4: survival ---------- */
+function renderSurv(){const r=['r1','r2','r3'].map(id=>+$(id).value);['r1','r2','r3'].forEach((id,i)=>$(id+'v').textContent=r[i].toFixed(2));
+  const cols=[C.blue,C.A,C.B];const T=[...Array(121).keys()].map(i=>i/10);
+  lines($('cExp'),{x0:0,x1:12,y0:0,y1:1,xt:[0,2,4,6,8,10,12],title:'Theoretical survival S(t) = exp(−λt)',xlabel:'Hours since deployment',ylabel:'S(t): no attempt yet',series:r.map((l,i)=>({col:cols[i],t:'Rate = '+l.toFixed(2)+' per hour',pts:T.map(t=>({x:t,y:Math.exp(-l*t)}))}))});
+  // Fig 3: first five sensors of the first group
+  const g=cur().groups[0],cv=$('cCens'),W=640,H=240,c=setup(cv,W,H);const o=obsFrom(g).slice(0,5);const win=g.sensors[0].window;
+  const{X,Y,m}=axes(c,W,H,{x0:0,x1:win,y0:0,y1:7,xt:[...Array(win+1).keys()],title:'Observation histories (first five sensors)',xlabel:'Hours since deployment',ylabel:'',noY:true,ml:74});
+  o.forEach((s,i)=>{const y=Y(5.2-i);c.strokeStyle=C.A;c.lineWidth=3;c.beginPath();c.moveTo(X(0),y);c.lineTo(X(s.y),y);c.stroke();c.fillStyle=C.mute;c.textAlign='right';c.fillText('Sensor '+(i+1),m.l-6,y+4);
+    if(s.d){c.fillStyle=C.B;c.beginPath();c.arc(X(s.y),y,6,0,7);c.fill()}else{c.strokeStyle=C.blue;c.lineWidth=2.5;c.beginPath();c.moveTo(X(s.y),y-7);c.lineTo(X(s.y),y+7);c.stroke()}});
+  c.textAlign='left';c.fillStyle=C.B;c.fillText('● first recorded attempt',W-190,m.t+10);c.fillStyle=C.blue;c.fillText('| right-censored',W-190,m.t+26);
+  // Fig 5
+  let tb='<table class="t"><tr><th>Scenario</th><th>Sensors</th><th>First attempts observed</th><th>λ̂ = Σδ/ΣY</th><th>Mean waiting 1/λ̂</th><th>KM: still without attempt at end</th></tr>';
+  ['cKMA','cKMB'].forEach((id,i)=>{const gg=cur().groups[i];$(id).parentElement.parentElement.style.display=gg?'':'none';if(!gg)return;
+    const ob=obsFrom(gg),pts=km(ob),lh=lamHat(ob),w=gg.sensors[0].window,T2=[...Array(61).keys()].map(k=>k/60*w);
+    const Send=Sat(pts,w);const sx=pts.map(p=>({x:p.t,y:p.S}));
+    lines($(id),{W:440,x0:0,x1:w,y0:0,y1:1,xt:[...Array(w+1).keys()],title:gg.name==='B'?'Heterogeneous':gg.name==='A'?'Homogeneous':gg.name,xlabel:'Hours since deployment',ylabel:'S(t): no attempt yet',
+      series:[{col:colOf(gg.name),t:'Kaplan–Meier',pts:sx,step:true,endX:w,cross:{x:w,y:Send}},{col:'#e67e22',dash:[6,4],t:'Fitted exponential',pts:T2.map(t=>({x:t,y:Math.exp(-lh*t)}))}]});
+    tb+='<tr><td><span class="pill p'+(gg.name==='B'?'B':'A')+'">'+gg.name+'</span></td><td>'+ob.length+'</td><td>'+ob.filter(o=>o.d).length+'</td><td>'+lh.toFixed(3)+' /h</td><td>'+(1/lh).toFixed(2)+' h</td><td><b>'+(100*Send).toFixed(1)+'%</b></td></tr>'});
+  $('kmTable').innerHTML=tb+'</table>';}
+/* ---------- tab 5: mixture & hazard ---------- */
+function renderMix(){const lo=+$('lowR').value,hi=+$('highR').value,p=+$('pLow').value;$('lowv').textContent=lo.toFixed(2);$('highv').textContent=hi.toFixed(2);$('pv').textContent=p.toFixed(2);
+  const S=t=>p*Math.exp(-lo*t)+(1-p)*Math.exp(-hi*t),f=t=>p*lo*Math.exp(-lo*t)+(1-p)*hi*Math.exp(-hi*t);const lam=p*lo+(1-p)*hi,T=[...Array(121).keys()].map(i=>i/10);
+  lines($('cMixS'),{W:440,x0:0,x1:12,y0:0,y1:1,xt:[0,2,4,6,8,10,12],title:'Survival: mixture vs one exponential',xlabel:'Hours since deployment',ylabel:'S(t)',series:[{col:C.B,t:'Mixture S_B(t)',pts:T.map(t=>({x:t,y:S(t)}))},{col:C.mute,dash:[6,4],t:'Exponential, same mean rate '+lam.toFixed(3),pts:T.map(t=>({x:t,y:Math.exp(-lam*t)}))}]});
+  lines($('cMixH'),{W:440,x0:0,x1:12,y0:0,y1:Math.max(lam,hi)*1.05,xt:[0,2,4,6,8,10,12],title:'Hazard h(t) = f(t) / S(t)',xlabel:'Hours since deployment',ylabel:'instantaneous rate',series:[{col:C.B,t:'Pooled hazard (decreases)',pts:T.map(t=>({x:t,y:f(t)/S(t)}))},{col:C.mute,dash:[6,4],t:'Single exponential: constant',pts:[{x:0,y:lam},{x:12,y:lam}]}]});
+  const EL=lam*6,VL=(hi-lo)**2*p*(1-p)*36;$('mixInfo').innerHTML='Mean rate λ̄ = '+lam.toFixed(3)+' per hour → expected count '+EL.toFixed(2)+' in 6 h. Var(X) = E[6Λ] + Var(6Λ) = '+EL.toFixed(2)+' + '+VL.toFixed(2)+' = <b>'+(EL+VL).toFixed(2)+'</b>, so the theoretical dispersion index is <b>'+((EL+VL)/EL).toFixed(2)+'</b>. The hazard starts at λ̄ ('+f(0).toFixed(3)+') and falls to '+(f(12)/S(12)).toFixed(3)+' at 12 h: the survivors are increasingly low-rate sensors.'}
+$('mixReset').onclick=()=>{$('lowR').value=.05;$('highR').value=.45;$('pLow').value=.5;renderMix()};
+/* ---------- wiring ---------- */
+['m1','m2'].forEach(id=>$(id).oninput=renderPois);['r1','r2','r3'].forEach(id=>$(id).oninput=renderSurv);['lowR','highR','pLow'].forEach(id=>$(id).oninput=renderMix);
+function renderAll(){summary();renderPois();renderCounts();renderSurv();renderMix()}
+window.addEventListener('DOMContentLoaded',renderAll);window.addEventListener('resize',()=>{});
+
+</script>
+</body></html>
